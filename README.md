@@ -73,6 +73,7 @@ python3 scripts/run_benchmark.py \
 
 - `exact_match`: normalized string equality
 - `token_f1`: token-overlap F1 after normalization
+- `rouge_l_f1`: longest-common-subsequence F1 (summary-sensitive metric)
 - `latency_ms`: per-sample latency
 - `error_rate`: failed generation calls
 
