@@ -1,37 +1,46 @@
-# Contribuer à LLM Benchmark FR
+# Contributing to llm-benchmark-fr
 
-Merci de l'intérêt pour ce projet. Voici les guidelines pour contribuer.
+## Local Validation
 
-## Comment contribuer
+Run the benchmark runner in mock mode before opening a PR:
 
-### Signaler un problème
-- Ouvrez une issue GitHub avec une description claire
-- Précisez le modèle concerné, la tâche, et le résultat observé
+```bash
+python3 scripts/run_benchmark.py \
+  --dataset benchmarks/datasets/sample-fr.jsonl \
+  --model mock-model \
+  --mock reference
+```
 
-### Proposer une amélioration
-1. Forkez le repo
-2. Créez une branche : `git checkout -b feature/ma-contribution`
-3. Commitez vos changements : `git commit -m "Ajout : description courte"`
-4. Pushez : `git push origin feature/ma-contribution`
-5. Ouvrez une Pull Request
+Also run tests:
 
-## Types de contributions acceptées
+```bash
+python3 -m unittest discover -s tests -p "test_*.py"
+```
 
-- **Nouveaux modèles** : Résultats sur des modèles non encore évalués
-- **Nouveaux secteurs** : Benchmarks sur de nouveaux domaines métier (RH, logistique, etc.)
-- **Corrections** : Erreurs factuelles dans les résultats ou la méthodologie
-- **Scripts** : Améliorations des scripts d'évaluation
+This must produce artifacts under `results/runs/<timestamp>/` without errors.
 
-## Standards
+## Contribution Types
 
-- Les résultats doivent être reproductibles (décrire l'infrastructure, les prompts, les paramètres)
-- Les documents du corpus doivent être anonymisés (pas de données personnelles)
-- Le code Python doit être compatible Python 3.10+
+- New benchmark datasets by domain
+- Better evaluation metrics
+- Provider adapters
+- Quality fixes (parsing, reproducibility, reporting)
 
-## Code de conduite
+## PR Requirements
 
-Ce projet suit les principes d'ouverture et de rigueur scientifique. Toute contribution est soumise à revue par l'équipe Exahia.
+1. Describe the change and why it matters.
+2. Add or update sample data/tests when relevant.
+3. Include exact command(s) used for validation.
+4. Keep benchmark inputs anonymized (no real personal data).
 
----
+## Dataset Guidelines
 
-Questions : ouvrez une issue ou contactez [admin@exahia.ia](mailto:admin@exahia.ia)
+- Use JSONL with explicit `id`, `category`, `prompt`, `reference`.
+- Keep prompts stable to preserve comparability.
+- Document language and domain scope in PR description.
+
+## Security and Privacy
+
+- Never commit API keys.
+- Never publish customer documents.
+- Use sanitized examples only.

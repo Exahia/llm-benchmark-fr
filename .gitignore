@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+
+# Generated benchmark artifacts
+results/runs/
