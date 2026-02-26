@@ -3,4 +3,4 @@
 Voir le README principal pour les tableaux de résultats détaillés.
 
 Date d'évaluation : Février 2026
-Infrastructure : OVHcloud L40S, vLLM, FP16
+Infrastructure : OVHcloud L40S bare-metal (France), FP16

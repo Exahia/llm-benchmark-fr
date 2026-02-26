@@ -69,12 +69,12 @@ Ce projet évalue les modèles open-source sur des cas d'usage concrets d'entrep
 - **Corpus** : 100+ documents par secteur (anonymisés)
 - **Évaluateurs** : 3 experts métier par secteur + évaluation automatique
 - **Métriques** : ROUGE-L, BERTScore, + évaluation humaine (fidélité, complétude, qualité du français)
-- **Conditions** : Même prompt, température 0, vLLM inference
+- **Conditions** : Même prompt, température 0, inférence sur serveurs GPU OVHcloud
 
 ### Infrastructure de test
-- GPU : Nvidia L40S (OVHcloud bare-metal)
-- Moteur : vLLM
+- GPU : Nvidia L40S (OVHcloud bare-metal, France)
 - Quantization : FP16 (pas de quantization pour le benchmark)
+- API compatible OpenAI
 
 ## Structure du Repo
 
