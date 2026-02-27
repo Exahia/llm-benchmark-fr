@@ -131,22 +131,58 @@ class SampleResult:
 
 
 def _load_dataset(path: Path, max_samples: int | None = None) -> list[BenchmarkSample]:
+    samples, errors = _parse_dataset(path, max_samples=max_samples)
+    if errors:
+        preview = "\n".join(f"- {err}" for err in errors[:20])
+        suffix = "" if len(errors) <= 20 else f"\n- ... and {len(errors) - 20} more error(s)"
+        raise ValueError(f"Dataset validation failed:\n{preview}{suffix}")
+    return samples
+
+
+def _validate_row(row: object, line_number: int) -> list[str]:
+    if not isinstance(row, dict):
+        return [f"Line {line_number}: expected a JSON object."]
+    errors: list[str] = []
+    for field in ("id", "category", "prompt", "reference"):
+        if field not in row:
+            errors.append(f"Line {line_number}: missing required field '{field}'.")
+            continue
+        value = row[field]
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"Line {line_number}: field '{field}' must be a non-empty string.")
+    return errors
+
+
+def _parse_dataset(
+    path: Path, max_samples: int | None = None
+) -> tuple[list[BenchmarkSample], list[str]]:
     samples: list[BenchmarkSample] = []
+    errors: list[str] = []
+    parsed_rows = 0
     with path.open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, start=1):
             stripped = line.strip()
             if not stripped:
                 continue
+            parsed_rows += 1
+            if max_samples and parsed_rows > max_samples:
+                break
             try:
                 row = json.loads(stripped)
             except json.JSONDecodeError as exc:
-                raise ValueError(f"Invalid JSON line at {line_number}: {exc}") from exc
+                errors.append(f"Line {line_number}: invalid JSON ({exc.msg}).")
+                continue
+
+            row_errors = _validate_row(row, line_number)
+            if row_errors:
+                errors.extend(row_errors)
+                continue
+
             samples.append(BenchmarkSample.from_row(row))
-            if max_samples and len(samples) >= max_samples:
-                break
-    if not samples:
-        raise ValueError(f"Dataset is empty: {path}")
-    return samples
+
+    if parsed_rows == 0:
+        errors.append(f"Dataset is empty: {path}")
+    return samples, errors
 
 
 def _call_openai_compatible(
@@ -312,6 +348,11 @@ def _build_args() -> argparse.Namespace:
     parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature.")
     parser.add_argument("--max-samples", type=int, default=None, help="Limit number of samples.")
     parser.add_argument(
+        "--validate-only",
+        action="store_true",
+        help="Validate dataset schema and exit without running inference.",
+    )
+    parser.add_argument(
         "--mock",
         choices=["none", "reference", "echo"],
         default="none",
@@ -332,11 +373,15 @@ def main() -> int:
         print(f"Dataset not found: {dataset_path}", file=sys.stderr)
         return 2
 
-    try:
-        samples = _load_dataset(dataset_path, max_samples=args.max_samples)
-    except ValueError as exc:
-        print(f"Dataset error: {exc}", file=sys.stderr)
-        return 2
+    samples, dataset_errors = _parse_dataset(dataset_path, max_samples=args.max_samples)
+    if dataset_errors:
+        print("Dataset validation failed:", file=sys.stderr)
+        for error in dataset_errors:
+            print(f"- {error}", file=sys.stderr)
+        return 1
+    if args.validate_only:
+        print(f"Dataset is valid: {len(samples)} samples.")
+        return 0
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_dir = (
