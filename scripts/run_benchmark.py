@@ -62,6 +62,36 @@ def _exact_match(reference: str, prediction: str) -> bool:
     return _normalize(reference) == _normalize(prediction)
 
 
+def _lcs_length(reference_tokens: list[str], prediction_tokens: list[str]) -> int:
+    if not reference_tokens or not prediction_tokens:
+        return 0
+    rows = len(reference_tokens) + 1
+    cols = len(prediction_tokens) + 1
+    matrix = [[0] * cols for _ in range(rows)]
+    for i, ref_token in enumerate(reference_tokens, start=1):
+        for j, pred_token in enumerate(prediction_tokens, start=1):
+            if ref_token == pred_token:
+                matrix[i][j] = matrix[i - 1][j - 1] + 1
+            else:
+                matrix[i][j] = max(matrix[i - 1][j], matrix[i][j - 1])
+    return matrix[-1][-1]
+
+
+def _rouge_l_f1(reference: str, prediction: str) -> float:
+    ref_tokens = _normalize(reference).split()
+    pred_tokens = _normalize(prediction).split()
+    if not ref_tokens and not pred_tokens:
+        return 1.0
+    if not ref_tokens or not pred_tokens:
+        return 0.0
+    lcs = _lcs_length(ref_tokens, pred_tokens)
+    if lcs == 0:
+        return 0.0
+    precision = lcs / len(pred_tokens)
+    recall = lcs / len(ref_tokens)
+    return 2 * precision * recall / (precision + recall)
+
+
 @dataclass(frozen=True)
 class BenchmarkSample:
     sample_id: str
@@ -92,6 +122,7 @@ class SampleResult:
     prediction: str
     exact_match: bool
     token_f1: float
+    rouge_l_f1: float
     latency_ms: float
     error: str | None = None
 
@@ -198,6 +229,7 @@ def _aggregate(results: Iterable[SampleResult]) -> dict[str, object]:
                 "error_rate": 1.0,
                 "exact_match_rate": 0.0,
                 "token_f1_avg": 0.0,
+                "rouge_l_f1_avg": 0.0,
                 "latency_ms_avg": 0.0,
             }
         return {
@@ -205,6 +237,7 @@ def _aggregate(results: Iterable[SampleResult]) -> dict[str, object]:
             "error_rate": 1.0 - (len(non_error) / len(items)),
             "exact_match_rate": sum(1 for item in non_error if item.exact_match) / len(non_error),
             "token_f1_avg": statistics.fmean(item.token_f1 for item in non_error),
+            "rouge_l_f1_avg": statistics.fmean(item.rouge_l_f1 for item in non_error),
             "latency_ms_avg": statistics.fmean(item.latency_ms for item in non_error),
         }
 
@@ -237,17 +270,19 @@ def _write_markdown_report(path: Path, model: str, dataset: Path, aggregate: dic
         f"| Error rate | {overall['error_rate'] * 100:.2f}% |",
         f"| Exact match | {overall['exact_match_rate'] * 100:.2f}% |",
         f"| Token F1 | {overall['token_f1_avg']:.4f} |",
+        f"| ROUGE-L F1 | {overall['rouge_l_f1_avg']:.4f} |",
         f"| Latency (ms) | {overall['latency_ms_avg']:.2f} |",
         "",
         "## By Category",
         "",
-        "| Category | Samples | Error rate | Exact match | Token F1 | Latency (ms) |",
-        "|---|---:|---:|---:|---:|---:|",
+        "| Category | Samples | Error rate | Exact match | Token F1 | ROUGE-L F1 | Latency (ms) |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for category, summary in categories.items():
         lines.append(
             f"| {category} | {summary['count']} | {summary['error_rate'] * 100:.2f}% | "
             f"{summary['exact_match_rate'] * 100:.2f}% | {summary['token_f1_avg']:.4f} | "
+            f"{summary['rouge_l_f1_avg']:.4f} | "
             f"{summary['latency_ms_avg']:.2f} |"
         )
     lines.append("")
@@ -328,9 +363,11 @@ def main() -> int:
         if error is None:
             exact_match = _exact_match(sample.reference, prediction)
             token_f1 = _token_f1(sample.reference, prediction)
+            rouge_l_f1 = _rouge_l_f1(sample.reference, prediction)
         else:
             exact_match = False
             token_f1 = 0.0
+            rouge_l_f1 = 0.0
 
         result = SampleResult(
             sample_id=sample.sample_id,
@@ -341,6 +378,7 @@ def main() -> int:
             prediction=prediction,
             exact_match=exact_match,
             token_f1=token_f1,
+            rouge_l_f1=rouge_l_f1,
             latency_ms=latency_ms,
             error=error,
         )

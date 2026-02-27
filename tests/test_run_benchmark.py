@@ -21,6 +21,13 @@ class BenchmarkRunnerTests(unittest.TestCase):
     def test_token_f1_no_overlap(self) -> None:
         self.assertEqual(0.0, rb._token_f1("alpha beta", "gamma delta"))
 
+    def test_rouge_l_f1_exact_match(self) -> None:
+        self.assertEqual(1.0, rb._rouge_l_f1("bonjour monde", "bonjour monde"))
+
+    def test_rouge_l_f1_partial_overlap(self) -> None:
+        score = rb._rouge_l_f1("alpha beta gamma", "alpha gamma")
+        self.assertAlmostEqual(0.8, score, places=4)
+
     def test_load_dataset(self) -> None:
         payload = (
             '{"id":"1","category":"juridique","prompt":"p","reference":"r"}\n'
