@@ -40,6 +40,24 @@ class BenchmarkRunnerTests(unittest.TestCase):
         self.assertEqual(2, len(samples))
         self.assertEqual("juridique", samples[0].category)
 
+    def test_parse_dataset_reports_missing_required_field(self) -> None:
+        payload = '{"id":"1","category":"juridique","prompt":"p"}\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset = Path(tmp) / "dataset.jsonl"
+            dataset.write_text(payload, encoding="utf-8")
+            samples, errors = rb._parse_dataset(dataset)
+        self.assertEqual([], samples)
+        self.assertTrue(any("Line 1" in err and "reference" in err for err in errors))
+
+    def test_parse_dataset_reports_invalid_json_with_line_number(self) -> None:
+        payload = '{"id":"1","category":"juridique","prompt":"p","reference":"r"\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset = Path(tmp) / "dataset.jsonl"
+            dataset.write_text(payload, encoding="utf-8")
+            samples, errors = rb._parse_dataset(dataset)
+        self.assertEqual([], samples)
+        self.assertTrue(any("Line 1" in err and "invalid JSON" in err for err in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

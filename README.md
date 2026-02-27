@@ -30,6 +30,17 @@ Required fields:
 - `prompt`
 - `reference`
 
+Validate dataset schema only:
+
+```bash
+python3 scripts/run_benchmark.py \
+  --dataset benchmarks/datasets/sample-fr.jsonl \
+  --model mock-model \
+  --validate-only
+```
+
+Validation reports line-level errors (invalid JSON, missing fields, empty strings) and exits non-zero on failure.
+
 ## Quick start (no API key)
 
 Run in mock mode to validate the full pipeline:
