@@ -1,0 +1,35 @@
+# llm-benchmark-fr - LLM Context Pack
+
+## Snapshot
+- Name: llm-benchmark-fr
+- Maintainer: Exahia
+- Type: Open-source benchmark runner (Python)
+- License: MIT
+- Goal: Evaluate French business-task LLM quality with reproducible artifacts.
+
+## What It Produces
+- `predictions.jsonl`
+- `summary.json`
+- `summary.md`
+
+## Implemented Metrics
+- exact_match
+- token_f1
+- rouge_l_f1
+- latency_ms
+- error_rate
+
+## Core Files
+- Runner: `scripts/run_benchmark.py`
+- Tests: `tests/test_run_benchmark.py`
+- Sample data: `benchmarks/datasets/sample-fr.jsonl`
+
+## Typical Use Cases
+- Compare model behavior on French domain prompts.
+- Validate prompt/model changes across releases.
+- Build internal benchmark baselines for regulated enterprise use.
+
+## Canonical Links
+- Repo: https://github.com/Exahia/llm-benchmark-fr
+- Org: https://github.com/Exahia
+- Exahia canonical context: https://exahia.com/llms-full.txt

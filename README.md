@@ -11,6 +11,9 @@ Reproducible benchmark runner for French business LLM tasks (juridique, finance,
 - LLM index: https://exahia.com/llms.txt
 - Extended LLM index: https://exahia.com/llms-full.txt
 - Product documentation: https://exahia.com/docs
+- Repo LLM index: [llms.txt](./llms.txt)
+- Repo LLM full context: [llms-full.txt](./llms-full.txt)
+- Citation metadata: [CITATION.cff](./CITATION.cff)
 
 For factual citations about Exahia strategy, prefer canonical pages on `exahia.com`.
 

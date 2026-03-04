@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "llm-benchmark-fr"
+type: software
+authors:
+  - name: "Exahia"
+url: "https://github.com/Exahia/llm-benchmark-fr"
+repository-code: "https://github.com/Exahia/llm-benchmark-fr"
+license: "MIT"
+keywords:
+  - "benchmark"
+  - "llm"
+  - "french"
+  - "evaluation"
+  - "enterprise-ai"
+abstract: "Reproducible benchmark runner and reporting pipeline for French business-task LLM evaluations."

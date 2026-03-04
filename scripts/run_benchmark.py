@@ -149,6 +149,17 @@ def _load_dataset(path: Path, max_samples: int | None = None) -> list[BenchmarkS
     return samples
 
 
+def _dataset_overview(samples: Iterable[BenchmarkSample]) -> dict[str, object]:
+    rows = list(samples)
+    by_category: dict[str, int] = defaultdict(int)
+    for sample in rows:
+        by_category[sample.category] += 1
+    return {
+        "count": len(rows),
+        "categories": dict(sorted(by_category.items())),
+    }
+
+
 def _call_openai_compatible(
     *,
     model: str,
@@ -312,6 +323,11 @@ def _build_args() -> argparse.Namespace:
     parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature.")
     parser.add_argument("--max-samples", type=int, default=None, help="Limit number of samples.")
     parser.add_argument(
+        "--validate-only",
+        action="store_true",
+        help="Validate dataset schema and exit without calling a model.",
+    )
+    parser.add_argument(
         "--mock",
         choices=["none", "reference", "echo"],
         default="none",
@@ -337,6 +353,16 @@ def main() -> int:
     except ValueError as exc:
         print(f"Dataset error: {exc}", file=sys.stderr)
         return 2
+
+    if args.validate_only:
+        overview = _dataset_overview(samples)
+        print("Dataset validation OK.")
+        print(f"- samples: {overview['count']}")
+        if overview["categories"]:
+            print("- categories:")
+            for name, count in overview["categories"].items():
+                print(f"  - {name}: {count}")
+        return 0
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_dir = (
